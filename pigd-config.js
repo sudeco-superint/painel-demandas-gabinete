@@ -5,7 +5,7 @@
 window.PIGD_CONFIG = {
   tenantId: '',   // ID do diretório (tenant) do Entra ID da Sudeco. Ex.: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'
   clientId: '',   // ID do aplicativo (cliente) registrado pela TI. Ex.: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'
-  site: '',       // Site do SharePoint do Gabinete. Ex.: 'https://SEU-TENANT.sharepoint.com/sites/Gabinete'
+  site: 'https://sudeco.sharepoint.com/sites/Gabinete',   // Site do SharePoint do Gabinete
   listDemandas: 'PIGD_Demandas',
   listUsuarios: 'PIGD_Usuarios',
   scopes: ['Sites.Selected'],  // a TI libera o app só neste site. Se ela optar por Sites.ReadWrite.All, troque aqui.
