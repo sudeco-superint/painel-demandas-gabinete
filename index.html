@@ -705,8 +705,8 @@ function alarmTick(){
   if(sig!==AL.sig){AL.sig=sig;document.body.classList.add('alarm-on');
     const n=list.length;const parts=[];if(atr)parts.push(`${atr} ${plural(atr,'atrasada','atrasadas')}`);if(urg)parts.push(`${urg} ${plural(urg,'urgente','urgentes')}`);
     const snd=!audioOn?`<button class="btn btn-sm" data-act="alarm-sound">${ic('vol')}Ativar som</button>`
-      :muted?`<span class="alarm-mute">Som silenciado até ${new Date(AL.snooze).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})}</span>`
-      :`<button class="btn btn-sm" data-act="alarm-snooze">Silenciar o som por 10 min</button>`;
+      :muted?`<span class="alarm-mute">Som silenciado até ${new Date(AL.snooze).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})}</span><button class="btn btn-sm" data-act="alarm-snooze" aria-pressed="true">${ic('vol')}Reativar o som</button>`
+      :`<button class="btn btn-sm" data-act="alarm-snooze" aria-pressed="false">Silenciar o som por 10 min</button>`;
     host.innerHTML=`<div class="alarm-bar" role="alert">${ic('alert')}<b>${n} ${plural(n,'alerta crítico aguardando ciência','alertas críticos aguardando ciência')}</b><span>${parts.join(' · ')}</span><span class="sp"></span>${snd}<button class="btn btn-sm" data-act="alarm-go">Ver e dar ciência</button></div>`}
   if(audioOn&&!muted&&Date.now()-AL.last>=A().everySec*1000){if(beep('crit'))AL.last=Date.now()}}
 /* telão: faixa piscando e som repetido enquanto houver demanda institucional atrasada ou urgente */
@@ -1206,7 +1206,7 @@ const ACT={
  'div-arch':el=>{const x=S.diverg[+el.dataset.i];x.estado='Encerrada';const d=S.demands.find(y=>y.id===x.id);if(d){d.status='Concluída';d.conclusao=today();addHist(d,'concl','Encerrada após análise de divergência com a planilha.')}syncAlertState(false);audit('Divergência',x.id,'Marcada como encerrada após análise.');save();render();toast('Divergência resolvida. A demanda foi marcada como concluída.')},
  'cfg-tab':el=>{UI.cfgTab=el.dataset.t;render();if(UI.cfgTab==='prazos')simShow(3)},
  sim:el=>simShow(+el.dataset.n),
- 'alarm-go':()=>{UI.alertTab='abertas';go('alertas')},'alarm-sound':()=>{if(unlockAudio()){AL.last=0;AL.sig='';alarmTick()}else toast('Este navegador bloqueou o áudio.','er')},'alarm-snooze':()=>{AL.snooze=Date.now()+10*6e4;AL.sig='';alarmTick();toast('Som silenciado por 10 minutos. O alerta continua piscando até alguém dar ciência.','wr',5200)},
+ 'alarm-go':()=>{UI.alertTab='abertas';go('alertas')},'alarm-sound':()=>{if(unlockAudio()){AL.last=0;AL.sig='';alarmTick()}else toast('Este navegador bloqueou o áudio.','er')},'alarm-snooze':()=>{if(Date.now()<AL.snooze){AL.snooze=0;AL.last=0;AL.sig='';alarmTick();toast('Som reativado.')}else{AL.snooze=Date.now()+10*6e4;AL.sig='';alarmTick();toast('Som silenciado por 10 minutos. O alerta continua piscando até alguém dar ciência.','wr',5200)}},
  'snd-test':()=>{if(!unlockAudio()){toast('Este navegador bloqueou o áudio.','er');return}beep('crit',true);toast('Som de teste reproduzido no volume configurado.')},
  'reset-demo':()=>{if(confirm('Restaurar todos os dados de demonstração? As alterações feitas neste navegador serão perdidas.')){const role=S.session.role;S=seed();S.session={role};save();UI.f={q:'',setor:'',resp:'',status:'',prio:'',cls:'',div:'',dia:'',rep:''};render();toast('Dados de demonstração restaurados.')}},
  'open-tv':()=>tvOpen(),'prev-tab':el=>{UI.tvPrev=+el.dataset.i;render()},
