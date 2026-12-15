@@ -377,6 +377,8 @@ button.al-pill:hover{filter:brightness(1.12);outline:2px solid #fff;outline-offs
 .msel-it:hover{background:#EEF0F6}
 
 .msel[open]{z-index:40}
+
+.scrim~#tip,body:has(.scrim) #tip{display:none!important}
 </style></head><body>
 <div id="app"></div><div id="tv" hidden></div><div id="modal-root"></div><div id="toasts" aria-live="polite"></div><div id="tip" role="tooltip"></div><div id="alarm"></div>
 <script src="pigd-config.js"></script><script>
@@ -810,7 +812,7 @@ const UI={view:'dashboard',f:{q:'',setor:'',resp:'',status:'',prio:'',cls:'',div
 const NAV=[['dashboard','Painel','home'],['demandas','Demandas','list'],['alertas','Alertas','bell'],['relatorios','Relatórios','chart'],['telao','Telão','tv'],['integracao','Integração','plug'],['config','Configurações','sliders'],['acesso','Acesso e auditoria','shield']];
 const brandmark=()=>`<span class="brandmark" aria-hidden="true"><i style="height:12px;background:#E5604F"></i><i style="height:19px;background:#F2B13C"></i><i style="height:26px;background:#4FB8C9"></i></span>`;
 
-function render(){
+function render(){hideTip();
   const root=$('#app');
   if(!S.session){root.innerHTML=vLogin();return}
   if(!me().views.includes(UI.view))UI.view='dashboard';
@@ -1341,7 +1343,7 @@ const ACT={
  'tv-alert':tvAlert,'tv-recon':tvRecon,
  'tv-fs':tvFullscreen,'tv-tab':tvNewTab,
  'tv-close':tvClose};
-document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(el.dataset.scrim&&e.target!==el)return;const f=ACT[el.dataset.act];if(f){f(el,e)}});
+document.addEventListener('click',e=>{hideTip();const el=e.target.closest('[data-act]');if(!el)return;if(el.dataset.scrim&&e.target!==el)return;const f=ACT[el.dataset.act];if(f){f(el,e)}});
 document.addEventListener('click',e=>{document.querySelectorAll('.msel[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
 document.addEventListener('submit',e=>{if(e.target.id==='dform'){e.preventDefault();submitForm(e.target)}});
 document.addEventListener('input',e=>{const t=e.target;
@@ -1364,7 +1366,7 @@ document.addEventListener('change',e=>{const t=e.target;
     if(t.type==='checkbox'||t.dataset.cfg==='showResp'){render();if(UI.cfgTab==='prazos')simShow(3)}
     toast('Configuração salva e registrada na auditoria.')}});
 document.addEventListener('mouseover',e=>{const el=e.target.closest('[data-tip]');if(el)showTip(el.dataset.tip,e.clientX,e.clientY)});
-document.addEventListener('mousemove',e=>{const el=e.target.closest('[data-tip]');if(el&&tipEl().style.display==='block')showTip(el.dataset.tip,e.clientX,e.clientY);if(tv.open)tvIdle()});
+document.addEventListener('mousemove',e=>{const el=e.target.closest('[data-tip]');if(!el&&tipEl().style.display==='block')hideTip();if(el&&tipEl().style.display==='block')showTip(el.dataset.tip,e.clientX,e.clientY);if(tv.open)tvIdle()});
 document.addEventListener('mouseout',e=>{if(e.target.closest('[data-tip]'))hideTip()});
 document.addEventListener('keydown',e=>{
   if(tv.open){if(e.key==='ArrowRight')tvGo(tv.i+1);else if(e.key==='ArrowLeft')tvGo(tv.i-1);else if(e.key===' '){e.preventDefault();$('#tvpause')&&$('#tvpause').click()}else if(e.key==='Escape')tvClose();else if(e.key==='f'||e.key==='F')tvFullscreen();tvIdle();return}
