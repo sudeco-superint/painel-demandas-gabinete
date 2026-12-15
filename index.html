@@ -320,6 +320,23 @@ body.alarm-on .scrim{top:var(--alarm-h,58px)}
 .tv-banner.cont small{display:inline;font-size:20px;font-weight:500;margin-left:14px}.tv-banner.cont svg.i{width:26px;height:26px}
 @media (prefers-reduced-motion:reduce){.alarm-bar,.tv-banner.cont{animation:none}}
 body.alarm-on .modal{max-height:calc(94vh - var(--alarm-h,58px))}
+
+/* telão: demanda em alerta em tela cheia */
+@keyframes tkin{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.tk{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;padding:70px 110px 90px;color:#fff;animation:tkin .45s ease-out}
+.tk-crit{background:linear-gradient(135deg,#7E160D,#C0301F)}
+.tk-hoje{background:linear-gradient(135deg,#7A3204,#BD5A0B)}
+.tk-critica{background:linear-gradient(135deg,#5E3A00,#946000)}
+.tk-top{display:flex;align-items:center;gap:26px;font-size:56px;font-weight:700}
+.tk-top svg.i{width:84px;height:84px}.tk-top .sp{flex:1}
+.tk-count{font-size:40px;font-weight:500;opacity:.9}
+.tk-title{font-family:var(--serif);font-weight:400;line-height:1.08;margin:auto 0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.tk-meta{display:flex;flex-wrap:wrap;gap:20px 70px;font-size:46px;padding-top:34px;border-top:3px solid rgba(255,255,255,.45)}
+.tk-meta small{display:block;font-size:28px;font-weight:500;opacity:.85;margin-bottom:4px}
+.tk-meta b{font-weight:700}.tk-meta em{font-style:normal;font-size:34px;opacity:.9;margin-left:14px}
+.tk-prog{position:absolute;left:0;right:0;bottom:0;height:14px;background:rgba(0,0,0,.3)}
+.tk-prog i{display:block;height:100%;width:0;background:#fff}
+@media (prefers-reduced-motion:reduce){.tk{animation:none}}
 </style></head><body>
 <div id="app"></div><div id="tv" hidden></div><div id="modal-root"></div><div id="toasts" aria-live="polite"></div><div id="tip" role="tooltip"></div><div id="alarm"></div>
 <script src="pigd-config.js"></script><script>
@@ -697,8 +714,8 @@ async function msPush(){
 /* configurações locais (alertas, telão) continuam por navegador; demandas nunca ficam no navegador */
 function msSaveLocal(){try{localStorage.setItem(KEY+'.cfg',JSON.stringify({settings:S.settings}))}catch(e){}}
 /* ---------- alarme contínuo: pisca e toca enquanto houver alerta crítico sem ciência ---------- */
-const AL_DEF={on:true,tv:true,everySec:30};
-const A=()=>S.settings.alarm||(S.settings.alarm=Object.assign({},AL_DEF));
+const AL_DEF={on:true,tv:true,everySec:30,cardSec:8,gapSec:45};
+const A=()=>{const a=S.settings.alarm||(S.settings.alarm={});Object.keys(AL_DEF).forEach(k=>{if(a[k]===undefined)a[k]=AL_DEF[k]});return a};
 const AL={last:0,snooze:0,sig:'',h:0};
 /* críticos (atrasada e urgente) abertos e ainda sem ciência, só dos que esta pessoa pode ver */
 function alarmOpen(){if(!S.session)return[];
@@ -717,13 +734,31 @@ function alarmTick(){
     host.innerHTML=`<div class="alarm-bar" role="alert">${ic('alert')}<b>${n} ${plural(n,'alerta crítico aguardando ciência','alertas críticos aguardando ciência')}</b><span>${parts.join(' · ')}</span><span class="sp"></span>${snd}<button class="btn btn-sm" data-act="alarm-go">Ver e dar ciência</button></div>`}
   const h=host.offsetHeight;if(h&&h!==AL.h){AL.h=h;document.body.style.setProperty('--alarm-h',h+'px')}
   if(audioOn&&!muted&&Date.now()-AL.last>=A().everySec*1000){if(beep('chime'))AL.last=Date.now()}}
-/* telão: faixa piscando e som repetido enquanto houver demanda institucional atrasada ou urgente */
+/* telão: cada demanda em alerta toma a tela inteira, uma por vez, e depois as telas normais voltam */
+const TK_ORD=['atrasada','urgente','hoje','critica'];
+const TK_LBL={atrasada:'Demanda atrasada',urgente:'Prioridade urgente',hoje:'Vence hoje',critica:'Prazo crítico'};
+function tvAlarmList(){ // uma entrada por demanda institucional; vale o tipo mais grave, com todos os motivos
+  const m=new Map();
+  computeAlerts(tvList()).forEach(a=>{const e=m.get(a.d.id)||{d:a.d,types:[]};e.types.push(a.type);m.set(a.d.id,e)});
+  return[...m.values()].map(e=>{e.types.sort((x,y)=>TK_ORD.indexOf(x)-TK_ORD.indexOf(y));return e})
+    .sort((x,y)=>TK_ORD.indexOf(x.types[0])-TK_ORD.indexOf(y.types[0])||(daysTo(x.d)??1e6)-(daysTo(y.d)??1e6))}
+function tvTakeHtml(){const k=tv.take;if(!k)return'';const d=k.d,t=k.types[0];
+  const sev=t==='atrasada'||t==='urgente'?'crit':t;const L=(d.titulo||'').length;const fs=L<55?112:L<100?92:74;
+  return`<div class="tk tk-${sev}" role="alert"><div class="tk-top">${ic('alert')}<span>${k.types.map(x=>TK_LBL[x]).join(' · ')}</span><span class="sp"></span><span class="tk-count">Alerta ${k.i+1} de ${k.n}</span></div>
+  <h2 class="tk-title" style="font-size:${fs}px">${esc(d.titulo)}</h2>
+  <div class="tk-meta"><div><small>Prazo</small><b>${prazoLabel(d)}</b>${d.prazo?`<em>${fmtD(d.prazo)}</em>`:''}</div><div><small>Setor</small><b>${esc(d.setor)}</b></div><div><small>Prioridade</small><b>${esc(d.prio)}</b></div>${S.settings.showResp?`<div><small>Responsável</small><b>${esc(d.resp)}</b></div>`:''}<div><small>Código</small><b>${esc(d.id)}</b></div></div>
+  <div class="tk-prog"><i></i></div></div>`}
+function tvTakeShow(round,i){const e=round.items[i];tv.take={d:e.d,types:e.types,i,n:round.items.length};tvBanner();beep('chime')}
 function tvAlarm(){
-  const c=tvList().filter(d=>isOpen(d)&&(classify(d)==='atrasada'||d.prio==='Urgente'));
-  if(!c.length){if(tv.alarmOn){tv.alarmOn=false;tv.alertUntil=0;tvBanner()}return}
-  const t=Date.now();tv.alarmOn=true;
-  if(!tv.rotAt||t>=tv.rotAt){tv.alertDemand=c[tv.altIdx++%c.length];tv.alertUntil=t+60000;tv.rotAt=t+8000;tvBanner()}
-  if(t-(tv.beepAt||0)>=A().everySec*1000){if(beep('chime'))tv.beepAt=t}}
+  const a=A(),t=Date.now();
+  if(tv.round){const ms=Math.max(3,a.cardSec)*1000,idx=Math.floor((t-tv.round.t0)/ms);
+    if(idx>=tv.round.items.length){tv.round=null;tv.take=null;tv.nextRound=t+Math.max(5,a.gapSec)*1000;tvBanner();return}
+    if(idx!==tv.round.i){tv.round.i=idx;tvTakeShow(tv.round,idx)}
+    const bar=$('.tk-prog i');if(bar)bar.style.width=Math.min(100,((t-tv.round.t0)%ms)/ms*100)+'%';return}
+  if(t<(tv.nextRound||0))return;
+  const L=tvAlarmList();if(!L.length){tv.nextRound=t+5000;return}
+  const off=(tv.altIdx||0)%L.length;const items=L.slice(off).concat(L.slice(0,off)).slice(0,10);tv.altIdx=off+items.length;
+  tv.round={items,i:0,t0:t};tvTakeShow(tv.round,0)}
 /* =====================================================================
    Visões do painel administrativo
    ===================================================================== */
@@ -1066,9 +1101,11 @@ function vConfig(){
    <div class="row mt"><button class="btn" data-act="snd-test">${ic('vol')}Testar som</button></div>
    <div class="row mt">${sw('quiet.on','Só tocar entre',s.quiet.on)}<input type="time" data-cfg="quiet.from" value="${s.quiet.from}" style="width:110px" aria-label="Início"><span>e</span><input type="time" data-cfg="quiet.to" value="${s.quiet.to}" style="width:110px" aria-label="Fim"></div>
    <label class="fld mt" style="max-width:280px">Intervalo de repetição (minutos)<input type="number" min="5" max="240" data-cfg="repeatMin" value="${s.repeatMin}"></label></section>
-   <section class="card" style="grid-column:1/-1"><h3>Alarme contínuo</h3><div class="sub">Enquanto houver alerta crítico (atrasada ou urgente) sem ciência, a faixa vermelha pisca no topo e o som se repete. Para parar, é preciso dar ciência no alerta ou resolver a demanda.</div>
-   ${sw('alarm.on','Manter o alarme piscando e com som no painel',A().on)}${sw('alarm.tv','Repetir também no telão (faixa piscando e som)',A().tv)}
-   <label class="fld mt" style="max-width:300px">Repetir o som a cada (segundos)<input type="number" min="10" max="600" data-cfg="alarm.everySec" value="${A().everySec}"></label>
+   <section class="card" style="grid-column:1/-1"><h3>Alarme contínuo</h3><div class="sub">No painel: enquanto houver alerta crítico (atrasada ou urgente) sem ciência, a faixa vermelha pisca no topo e o som se repete. No telão: cada demanda em alerta (atrasada, urgente, vence hoje ou prazo crítico) ocupa a tela inteira por vez; depois as telas normais voltam e a rodada se repete.</div>
+   ${sw('alarm.on','Manter o alarme piscando e com som no painel',A().on)}${sw('alarm.tv','No telão: mostrar cada demanda em alerta em tela cheia, uma por vez, com som',A().tv)}
+   <div class="row mt" style="gap:18px;align-items:flex-end;flex-wrap:wrap"><label class="fld" style="max-width:240px">Painel: repetir o som a cada (segundos)<input type="number" min="10" max="600" data-cfg="alarm.everySec" value="${A().everySec}"></label>
+   <label class="fld" style="max-width:240px">Telão: tempo de cada demanda (segundos)<input type="number" min="3" max="60" data-cfg="alarm.cardSec" value="${A().cardSec}"></label>
+   <label class="fld" style="max-width:240px">Telão: pausa entre as rodadas (segundos)<input type="number" min="5" max="600" data-cfg="alarm.gapSec" value="${A().gapSec}"></label></div>
    <div class="notice warn mt">${ic('info')}<span>O som respeita o horário e o volume configurados acima. O navegador só libera áudio depois de um clique na página. Quem tiver sensibilidade a luz piscando e usar a opção “reduzir movimento” do sistema vê a faixa fixa, sem piscar.</span></div></section></div>`}
   if(tab==='telao'){body=`<div class="grid g2"><section class="card"><h3>Rotação das telas</h3><div class="sub">Tempo de exibição de cada tela, em segundos (padrão: 15).</div><div class="grid g2">${[['atrasadas','Atrasadas'],['prioridades','Prioridades'],['vencimentos','Vencimentos'],['indicadores','Indicadores']].map(x=>`<label class="fld">${x[1]}<input type="number" min="5" max="120" data-cfg="dur.${x[0]}" value="${s.dur[x[0]]}"></label>`).join('')}</div></section>
    <section class="card"><h3>Privacidade no telão</h3>${sw('showResp','Exibir o responsável no telão',s.showResp)}<div class="notice ${s.showResp?'bad':'ok'} mt">${ic(s.showResp?'alert':'shield')}<span>${s.showResp?'Nomes de servidores aparecerão no telão. Esta decisão ainda depende de validação de gestão e privacidade.':'Padrão recomendado: responsável oculto. Descrição, observação, e-mail e telefone nunca são exibidos.'}</span></div><p class="small muted">Telão único e em modo de visualização. Múltiplos telões ficam fora do MVP.</p></section></div>`}
@@ -1162,7 +1199,7 @@ function tvOpen(){
   <button class="btn" data-act="tv-audio" id="tvaudio" aria-pressed="${audioOn}">${ic(audioOn?'vol':'mute')}${audioOn?'Som ativado':'Ativar som'}</button><button class="btn" data-act="tv-fast" aria-pressed="false">Demo rápida</button><button class="btn" data-act="tv-alert">${ic('bell')}Simular alerta</button><button class="btn" data-act="tv-recon">${ic('wifi')}Simular queda</button><button class="btn" data-act="tv-fs">${ic('max')}Tela cheia</button><button class="btn" data-act="tv-tab">Nova aba</button><button class="btn" data-act="tv-close">${ic('x')}Fechar</button></div>`);
   tvFit();addEventListener('resize',tvFit);tv.timer=setInterval(tvTick,200);tvIdle();
   try{const d=document,rq=d.documentElement.requestFullscreen||d.documentElement.webkitRequestFullscreen;if(rq&&d.fullscreenEnabled!==false){const r=rq.call(d.documentElement);if(r&&r.then)r.then(()=>{tv.fs=true}).catch(()=>{})}}catch(e){}}
-function tvClose(){if(!tv.open)return;tv.open=false;tv.alarmOn=false;tv.alertUntil=0;tv.rotAt=0;clearInterval(tv.timer);removeEventListener('resize',tvFit);const el=$('#tv');el.hidden=true;el.innerHTML='';
+function tvClose(){if(!tv.open)return;tv.open=false;tv.alarmOn=false;tv.alertUntil=0;tv.rotAt=0;tv.round=null;tv.take=null;tv.nextRound=0;clearInterval(tv.timer);removeEventListener('resize',tvFit);const el=$('#tv');el.hidden=true;el.innerHTML='';
   if(document.fullscreenElement){try{document.exitFullscreen()}catch(e){}}tv.fs=false;if(location.hash==='#telao')history.replaceState(null,'',location.pathname+location.search)}
 function tvDraw(){const el=$('#tv');const ctl=$('.tv-ctl',el);const ctlHtml=ctl?ctl.outerHTML:'';el.innerHTML=tvStage(tv.i,{live:true})+ctlHtml;tvFit();tvBanner()}
 function tvFit(){const st=$('#tvs');if(!st)return;const s=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`}
@@ -1170,16 +1207,18 @@ function tvGo(n){tv.i=(n+4)%4;tv.t0=performance.now();tvDraw()}
 function tvTick(){
   if(!tv.open)return;const now=performance.now();const sp=spNow();
   const tm=$('.tv-time');if(tm&&tm.textContent!==sp.time)tm.textContent=sp.time;
-  if(A().on&&A().tv)tvAlarm();else if(tv.alertUntil){if(Date.now()>tv.alertUntil){tv.alertUntil=0;tvBanner()}else{tv.t0+=200}}
+  if(A().on&&A().tv){tvAlarm();if(tv.round)tv.t0+=200}else if(tv.alertUntil){if(Date.now()>tv.alertUntil){tv.alertUntil=0;tvBanner()}else{tv.t0+=200}}
   if(tv.paused){tv.t0+=200;return}
   const dur=tvDur(tv.i),el=now-tv.t0;const bar=$$('.tv-prog div')[tv.i];if(bar){const i=$('i',bar);if(i)i.style.width=Math.min(100,el/dur*100)+'%'}
   if(el>=dur)tvGo(tv.i+1)}
 let tvIdleT=null;
 function tvIdle(){const el=$('#tv');if(!el)return;el.classList.remove('idle');clearTimeout(tvIdleT);tvIdleT=setTimeout(()=>el.classList.add('idle'),3200)}
 function tvBanner(){const b=$('#tvban');if(!b)return;
+  if(tv.take){b.innerHTML=tvTakeHtml();const r0=$('#tvrec');if(r0)r0.innerHTML=tv.recon?`<div class="tv-recon">${ic('wifi')}Reconectando ao servidor…</div>`:'';return}
   if(tv.alertUntil&&tv.alertDemand){const d=tv.alertDemand;const late=classify(d)==='atrasada';b.innerHTML=`<div class="tv-banner${tv.alarmOn?' cont':''}" ${tv.alarmOn?'':'role="alert"'}>${ic('alert')}<div>${late?'Alerta: demanda em atraso':'Alerta: demanda urgente'}<small>${esc(d.titulo)} · ${esc(d.setor)} · ${prazoLabel(d)}</small></div></div>`}else b.innerHTML='';
   const r=$('#tvrec');if(r)r.innerHTML=tv.recon?`<div class="tv-recon">${ic('wifi')}Reconectando ao servidor…</div>`:''}
 function tvAlert(){
+  if(A().on&&A().tv){if(!tvAlarmList().length){toast('Não há demanda institucional em alerta para exibir.','wr');return}tv.round=null;tv.take=null;tv.nextRound=0;return}
   const c=tvList().filter(d=>isOpen(d)&&(classify(d)==='atrasada'||d.prio==='Urgente'));if(!c.length){toast('Não há demanda institucional urgente ou atrasada para alertar.','wr');return}
   tv.alertDemand=c[tv.altIdx++%c.length];tv.alertUntil=Date.now()+10000;tvBanner();const played=beep('chime');
   if(!played)toast(!audioOn?'Alerta apenas visual: ative o som no telão para ouvir o aviso.':inQuiet()?'Fora do horário de som configurado: alerta apenas visual.':'Som desativado nas configurações: alerta apenas visual.','wr',4500)}
@@ -1238,7 +1277,7 @@ document.addEventListener('change',e=>{const t=e.target;
   else if('integSc' in t.dataset){UI.integ.scenario=t.value}
   else if('audit' in t.dataset){UI.auditF=t.value;render()}
   else if(t.dataset.cfg){const path=t.dataset.cfg;let v=t.type==='checkbox'?t.checked:t.type==='range'||t.type==='number'?+t.value:t.value;
-    if(t.type==='number'&&path.startsWith('dur.'))v=Math.min(120,Math.max(5,v||15));if(path==='repeatMin')v=Math.min(240,Math.max(5,v||30));if(path==='alarm.everySec')v=Math.min(600,Math.max(10,v||30));
+    if(t.type==='number'&&path.startsWith('dur.'))v=Math.min(120,Math.max(5,v||15));if(path==='repeatMin')v=Math.min(240,Math.max(5,v||30));if(path==='alarm.everySec')v=Math.min(600,Math.max(10,v||30));if(path==='alarm.cardSec')v=Math.min(60,Math.max(3,v||8));if(path==='alarm.gapSec')v=Math.min(600,Math.max(5,v||45));
     setPath(S.settings,path,v);audit('Configuração',path,`Valor: ${v}`);save();
     if(path==='volume'&&unlockAudio())beep('norm',true);
     if(t.type==='checkbox'||t.dataset.cfg==='showResp'){render();if(UI.cfgTab==='prazos')simShow(3)}
