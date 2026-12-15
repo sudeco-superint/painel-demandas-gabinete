@@ -321,21 +321,25 @@ body.alarm-on .scrim{top:var(--alarm-h,58px)}
 @media (prefers-reduced-motion:reduce){.alarm-bar,.tv-banner.cont{animation:none}}
 body.alarm-on .modal{max-height:calc(94vh - var(--alarm-h,58px))}
 
-/* telão: demanda em alerta em tela cheia */
+/* telão: demanda em alerta em tela cheia (cores da Sudeco) */
 @keyframes tkin{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
-.tk{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;padding:70px 110px 90px;color:#fff;animation:tkin .45s ease-out}
-.tk-crit{background:linear-gradient(135deg,#7E160D,#C0301F)}
-.tk-hoje{background:linear-gradient(135deg,#7A3204,#BD5A0B)}
-.tk-critica{background:linear-gradient(135deg,#5E3A00,#946000)}
-.tk-top{display:flex;align-items:center;gap:26px;font-size:56px;font-weight:700}
-.tk-top svg.i{width:84px;height:84px}.tk-top .sp{flex:1}
-.tk-count{font-size:40px;font-weight:500;opacity:.9}
+.tk{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;padding:78px 110px 90px;color:#fff;background:linear-gradient(135deg,#2E3078,#3E4095 60%,#4A4CA8);animation:tkin .45s ease-out}
+.tk-stripe{position:absolute;left:0;right:0;top:0;height:16px;background:linear-gradient(90deg,#00A85A 0 25%,#FFF112 25% 50%,#EC3237 50% 75%,#fff 75%)}
+.tk-top{display:flex;align-items:center;gap:30px;font-size:44px;font-weight:700}
+.tk-top .sp{flex:1}
+.tk-chip{display:inline-flex;align-items:center;gap:20px;padding:12px 34px 12px 24px;border-radius:70px;font-size:50px;font-weight:700}
+.tk-chip svg.i{width:62px;height:62px}
+.tk-chip-crit{background:#EC3237;color:#fff}
+.tk-chip-hoje{background:#FFF112;color:#1D1F3D}
+.tk-chip-critica{background:#fff;color:#2E3078}
+.tk-count{font-size:40px;font-weight:500;color:#D9DCF3}
+.tk-logo{height:74px;background:#fff;border-radius:14px;padding:8px 16px}
 .tk-title{font-family:var(--serif);font-weight:400;line-height:1.08;margin:auto 0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-.tk-meta{display:flex;flex-wrap:wrap;gap:20px 70px;font-size:46px;padding-top:34px;border-top:3px solid rgba(255,255,255,.45)}
-.tk-meta small{display:block;font-size:28px;font-weight:500;opacity:.85;margin-bottom:4px}
-.tk-meta b{font-weight:700}.tk-meta em{font-style:normal;font-size:34px;opacity:.9;margin-left:14px}
-.tk-prog{position:absolute;left:0;right:0;bottom:0;height:14px;background:rgba(0,0,0,.3)}
-.tk-prog i{display:block;height:100%;width:0;background:#fff}
+.tk-meta{display:flex;flex-wrap:wrap;gap:20px 70px;font-size:46px;padding-top:34px;border-top:4px solid #FFF112}
+.tk-meta small{display:block;font-size:28px;font-weight:500;color:#D9DCF3;margin-bottom:4px}
+.tk-meta b{font-weight:700}.tk-meta em{font-style:normal;font-size:34px;color:#D9DCF3;margin-left:14px}
+.tk-prog{position:absolute;left:0;right:0;bottom:0;height:14px;background:rgba(0,0,0,.35)}
+.tk-prog i{display:block;height:100%;width:0;background:#FFF112}
 @media (prefers-reduced-motion:reduce){.tk{animation:none}}
 </style></head><body>
 <div id="app"></div><div id="tv" hidden></div><div id="modal-root"></div><div id="toasts" aria-live="polite"></div><div id="tip" role="tooltip"></div><div id="alarm"></div>
@@ -744,7 +748,7 @@ function tvAlarmList(){ // uma entrada por demanda institucional; vale o tipo ma
     .sort((x,y)=>TK_ORD.indexOf(x.types[0])-TK_ORD.indexOf(y.types[0])||(daysTo(x.d)??1e6)-(daysTo(y.d)??1e6))}
 function tvTakeHtml(){const k=tv.take;if(!k)return'';const d=k.d,t=k.types[0];
   const sev=t==='atrasada'||t==='urgente'?'crit':t;const L=(d.titulo||'').length;const fs=L<55?112:L<100?92:74;
-  return`<div class="tk tk-${sev}" role="alert"><div class="tk-top">${ic('alert')}<span>${k.types.map(x=>TK_LBL[x]).join(' · ')}</span><span class="sp"></span><span class="tk-count">Alerta ${k.i+1} de ${k.n}</span></div>
+  return`<div class="tk tk-${sev}" role="alert"><i class="tk-stripe"></i><div class="tk-top"><span class="tk-chip tk-chip-${sev}">${ic('alert')}${k.types.map(x=>TK_LBL[x]).join(' · ')}</span><span class="sp"></span><span class="tk-count">Alerta ${k.i+1} de ${k.n}</span><img class="tk-logo" src="${LOGO}" alt="SUDECO"></div>
   <h2 class="tk-title" style="font-size:${fs}px">${esc(d.titulo)}</h2>
   <div class="tk-meta"><div><small>Prazo</small><b>${prazoLabel(d)}</b>${d.prazo?`<em>${fmtD(d.prazo)}</em>`:''}</div><div><small>Setor</small><b>${esc(d.setor)}</b></div><div><small>Prioridade</small><b>${esc(d.prio)}</b></div>${S.settings.showResp?`<div><small>Responsável</small><b>${esc(d.resp)}</b></div>`:''}<div><small>Código</small><b>${esc(d.id)}</b></div></div>
   <div class="tk-prog"><i></i></div></div>`}
