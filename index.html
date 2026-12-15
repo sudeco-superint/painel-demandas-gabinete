@@ -575,7 +575,12 @@ function unlockAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioCon
 function inQuiet(){const q=S.settings.quiet;if(!q.on)return false;const t=spNow().time;return t<q.from||t>q.to}
 function beep(kind='crit',force){
   if(!audioOn||!AC)return false;if(!force&&(!S.settings.sound||inQuiet()))return false;
-  const v=S.settings.volume/100*0.25;const seq=kind==='crit'?[880,660,880]:[660];
+  const v=S.settings.volume/100*0.25;
+  if(kind==='chime'){ // "ding-dong" de sala de espera: duas notas de sino (mi e dó), cada uma com harmônicos e decaimento longo
+    [[659.25,0],[523.25,.65]].forEach(([f,dt])=>{[[1,1],[2,.32],[3,.12]].forEach(([m,a])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f*m;o.connect(g);g.connect(AC.destination);
+      const t0=AC.currentTime+dt;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(Math.max(v*a*1.5,0.0002),t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+1.3);o.start(t0);o.stop(t0+1.35)})});
+    return true}
+  const seq=kind==='crit'?[880,660,880]:[660];
   seq.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;o.connect(g);g.connect(AC.destination);
     const t0=AC.currentTime+i*0.32;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(Math.max(v,0.0002),t0+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t0+0.26);o.start(t0);o.stop(t0+0.28)});
   return true}
@@ -715,7 +720,7 @@ function tvAlarm(){
   if(!c.length){if(tv.alarmOn){tv.alarmOn=false;tv.alertUntil=0;tvBanner()}return}
   const t=Date.now();tv.alarmOn=true;
   if(!tv.rotAt||t>=tv.rotAt){tv.alertDemand=c[tv.altIdx++%c.length];tv.alertUntil=t+60000;tv.rotAt=t+8000;tvBanner()}
-  if(t-(tv.beepAt||0)>=A().everySec*1000){if(beep('crit'))tv.beepAt=t}}
+  if(t-(tv.beepAt||0)>=A().everySec*1000){if(beep('chime'))tv.beepAt=t}}
 /* =====================================================================
    Visões do painel administrativo
    ===================================================================== */
@@ -1173,7 +1178,7 @@ function tvBanner(){const b=$('#tvban');if(!b)return;
   const r=$('#tvrec');if(r)r.innerHTML=tv.recon?`<div class="tv-recon">${ic('wifi')}Reconectando ao servidor…</div>`:''}
 function tvAlert(){
   const c=tvList().filter(d=>isOpen(d)&&(classify(d)==='atrasada'||d.prio==='Urgente'));if(!c.length){toast('Não há demanda institucional urgente ou atrasada para alertar.','wr');return}
-  tv.alertDemand=c[tv.altIdx++%c.length];tv.alertUntil=Date.now()+10000;tvBanner();const played=beep('crit');
+  tv.alertDemand=c[tv.altIdx++%c.length];tv.alertUntil=Date.now()+10000;tvBanner();const played=beep('chime');
   if(!played)toast(!audioOn?'Alerta apenas visual: ative o som no telão para ouvir o aviso.':inQuiet()?'Fora do horário de som configurado: alerta apenas visual.':'Som desativado nas configurações: alerta apenas visual.','wr',4500)}
 function tvRecon(){if(tv.recon)return;tv.recon=true;tvBanner();$$('.tv-connt').forEach(e=>e.textContent='Reconectando…');$$('.tv-conn .dot').forEach(e=>e.classList.add('warn'));
   setTimeout(()=>{tv.recon=false;if(tv.open){tvDraw();toast('Telão reconectado e atualizado sem intervenção.')}},4500)}
@@ -1207,7 +1212,7 @@ const ACT={
  'cfg-tab':el=>{UI.cfgTab=el.dataset.t;render();if(UI.cfgTab==='prazos')simShow(3)},
  sim:el=>simShow(+el.dataset.n),
  'alarm-go':()=>{UI.alertTab='abertas';go('alertas')},'alarm-sound':()=>{if(unlockAudio()){AL.last=0;AL.sig='';alarmTick()}else toast('Este navegador bloqueou o áudio.','er')},'alarm-snooze':()=>{if(Date.now()<AL.snooze){AL.snooze=0;AL.last=0;AL.sig='';alarmTick();toast('Som reativado.')}else{AL.snooze=Date.now()+10*6e4;AL.sig='';alarmTick();toast('Som silenciado por 10 minutos. O alerta continua piscando até alguém dar ciência.','wr',5200)}},
- 'snd-test':()=>{if(!unlockAudio()){toast('Este navegador bloqueou o áudio.','er');return}beep('crit',true);toast('Som de teste reproduzido no volume configurado.')},
+ 'snd-test':()=>{if(!unlockAudio()){toast('Este navegador bloqueou o áudio.','er');return}beep('chime',true);toast('Som de teste reproduzido no volume configurado.')},
  'reset-demo':()=>{if(confirm('Restaurar todos os dados de demonstração? As alterações feitas neste navegador serão perdidas.')){const role=S.session.role;S=seed();S.session={role};save();UI.f={q:'',setor:'',resp:'',status:'',prio:'',cls:'',div:'',dia:'',rep:''};render();toast('Dados de demonstração restaurados.')}},
  'open-tv':()=>tvOpen(),'prev-tab':el=>{UI.tvPrev=+el.dataset.i;render()},
  'tv-prev':()=>tvGo(tv.i-1),'tv-next':()=>tvGo(tv.i+1),
