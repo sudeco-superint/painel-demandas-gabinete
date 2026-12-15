@@ -313,7 +313,12 @@ button.hbar{width:100%;border:0;background:none;font:inherit;color:inherit;text-
 @keyframes alarmblue{0%,49%{background:#3E4095;border-bottom-color:#EC3237}50%,100%{background:#2A2C73;border-bottom-color:#FFF112}}
 .alarm-bar{position:relative;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:15px 20px 10px;font-size:15px;background:#3E4095;color:#fff;border-bottom:6px solid #EC3237;animation:alarmblue 1.4s steps(1) infinite}
 .alarm-bar::before{content:'';position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,#00A85A 0 25%,#FFF112 25% 50%,#EC3237 50% 75%,#fff 75%)}
-.alarm-bar svg.i{color:#FFF112}
+.alarm-bar svg.al-tri{width:38px;height:38px;flex:none;animation:triblink 1.4s steps(1) infinite}
+.al-tri path:first-child{stroke-width:1.2}
+.al-tri-y path:first-child{fill:#FFF112;stroke:#FFF112}.al-tri-r path:first-child{fill:#EC3237;stroke:#EC3237}
+.al-tri-y .ex{stroke:#1D1F3D;fill:#1D1F3D;stroke-width:2;stroke-linecap:round}.al-tri-r .ex{stroke:#fff;fill:#fff;stroke-width:2;stroke-linecap:round}
+.al-tri-r{animation-delay:.7s!important}
+@keyframes triblink{0%,49%{opacity:1}50%,100%{opacity:.12}}
 .al-parts{display:inline-flex;gap:8px;flex-wrap:wrap}
 .al-pill{padding:4px 13px;border-radius:20px;font-weight:700;font-size:15px}
 .al-red{background:#D42A2F;color:#fff}.al-yel{background:#FFF112;color:#1D1F3D}
@@ -326,7 +331,7 @@ body.alarm-on{padding-top:var(--alarm-h,58px)}body.alarm-on .side{top:var(--alar
 body.alarm-on .scrim{top:var(--alarm-h,58px)}
 .tv-banner.cont{top:140px;padding:5px 84px;font-size:22px;gap:14px;animation:alarmblink 1.4s steps(1) infinite}
 .tv-banner.cont small{display:inline;font-size:20px;font-weight:500;margin-left:14px}.tv-banner.cont svg.i{width:26px;height:26px}
-@media (prefers-reduced-motion:reduce){.alarm-bar,.tv-banner.cont{animation:none}}
+@media (prefers-reduced-motion:reduce){.alarm-bar,.tv-banner.cont,.alarm-bar svg.al-tri{animation:none}}
 body.alarm-on .modal{max-height:calc(94vh - var(--alarm-h,58px))}
 
 /* telão: demanda em alerta em tela cheia (cores da Sudeco) */
@@ -728,6 +733,7 @@ function msSaveLocal(){try{localStorage.setItem(KEY+'.cfg',JSON.stringify({setti
 /* ---------- alarme contínuo: pisca e toca enquanto houver alerta crítico sem ciência ---------- */
 const AL_DEF={on:true,tv:true,everySec:30,cardSec:8,gapSec:45};
 const A=()=>{const a=S.settings.alarm||(S.settings.alarm={});Object.keys(AL_DEF).forEach(k=>{if(a[k]===undefined)a[k]=AL_DEF[k]});return a};
+const AL_TRI=c=>`<svg class="al-tri al-tri-${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.3 1.4 20.7h21.2z" stroke-linejoin="round"/><path class="ex" d="M12 9v5.2"/><circle class="ex" cx="12" cy="17.4" r=".6"/></svg>`;
 const AL={last:0,snooze:0,sig:'',h:0};
 /* críticos (atrasada e urgente) abertos e ainda sem ciência, só dos que esta pessoa pode ver */
 function alarmOpen(){if(!S.session)return[];
@@ -743,7 +749,7 @@ function alarmTick(){
     const snd=!audioOn?`<button class="btn btn-sm" data-act="alarm-sound">${ic('vol')}Ativar som</button>`
       :muted?`<span class="alarm-mute">Som silenciado até ${new Date(AL.snooze).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})}</span><button class="btn btn-sm" data-act="alarm-snooze" aria-pressed="true">${ic('vol')}Reativar o som</button>`
       :`<button class="btn btn-sm" data-act="alarm-snooze" aria-pressed="false">Silenciar o som por 10 min</button>`;
-    host.innerHTML=`<div class="alarm-bar" role="alert">${ic('alert')}<b>${n} ${plural(n,'alerta crítico aguardando ciência','alertas críticos aguardando ciência')}</b><span class="al-parts">${parts.join('')}</span><span class="sp"></span>${snd}<button class="btn btn-sm go" data-act="alarm-go">Ver e dar ciência</button></div>`}
+    host.innerHTML=`<div class="alarm-bar" role="alert">${AL_TRI('y')}<b>${n} ${plural(n,'alerta crítico aguardando ciência','alertas críticos aguardando ciência')}</b><span class="al-parts">${parts.join('')}</span>${AL_TRI('r')}<span class="sp"></span>${snd}<button class="btn btn-sm go" data-act="alarm-go">Ver e dar ciência</button></div>`}
   const h=host.offsetHeight;if(h&&h!==AL.h){AL.h=h;document.body.style.setProperty('--alarm-h',h+'px')}
   if(audioOn&&!muted&&Date.now()-AL.last>=A().everySec*1000){if(beep('chime'))AL.last=Date.now()}}
 /* telão: cada demanda em alerta toma a tela inteira, uma por vez, e depois as telas normais voltam */
