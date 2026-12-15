@@ -713,7 +713,7 @@ function alarmTick(){
       :muted?`<span class="alarm-mute">Som silenciado até ${new Date(AL.snooze).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})}</span><button class="btn btn-sm" data-act="alarm-snooze" aria-pressed="true">${ic('vol')}Reativar o som</button>`
       :`<button class="btn btn-sm" data-act="alarm-snooze" aria-pressed="false">Silenciar o som por 10 min</button>`;
     host.innerHTML=`<div class="alarm-bar" role="alert">${ic('alert')}<b>${n} ${plural(n,'alerta crítico aguardando ciência','alertas críticos aguardando ciência')}</b><span>${parts.join(' · ')}</span><span class="sp"></span>${snd}<button class="btn btn-sm" data-act="alarm-go">Ver e dar ciência</button></div>`}
-  if(audioOn&&!muted&&Date.now()-AL.last>=A().everySec*1000){if(beep('crit'))AL.last=Date.now()}}
+  if(audioOn&&!muted&&Date.now()-AL.last>=A().everySec*1000){if(beep('chime'))AL.last=Date.now()}}
 /* telão: faixa piscando e som repetido enquanto houver demanda institucional atrasada ou urgente */
 function tvAlarm(){
   const c=tvList().filter(d=>isOpen(d)&&(classify(d)==='atrasada'||d.prio==='Urgente'));
@@ -926,7 +926,7 @@ function submitForm(form){
     if(was==='Concluída'&&d.status!=='Concluída'){d.conclusao=null;addHist(d,'status','Demanda reaberta.')}
     ch.forEach(t=>addHist(d,'status',t));if(!ch.length)addHist(d,'status','Registro salvo sem alterações de campos.');d.upd=Date.now();audit('Edição',d.id,ch.join(' ')||'Sem alterações.')}
   const novos=syncAlertState(true);save();closeModal();render();toast(`Demanda ${d.id} ${id?'atualizada':'criada'}.${novos.length?` ${novos.length} ${plural(novos.length,'novo alerta gerado','novos alertas gerados')}.`:''}`,'ok');
-  if(novos.length)beep('crit')}
+  if(novos.length)beep('chime')}
 function setStatus(id,conclude){const d=S.demands.find(x=>x.id===id);if(!d||!can('edit',d))return;
   if(conclude){d.status='Concluída';d.conclusao=today();addHist(d,'concl','Demanda concluída.')}else{d.status='Em andamento';d.conclusao=null;addHist(d,'status','Demanda reaberta: status Concluída → Em andamento.')}
   d.upd=Date.now();audit(conclude?'Conclusão':'Reabertura',d.id,d.titulo);syncAlertState(false);save();render();openDrawer(id);toast(conclude?`${d.id} concluída. Alertas relacionados foram encerrados.`:`${d.id} reaberta.`)}
@@ -1043,7 +1043,7 @@ async function runSync(){
   await log(`Execução #${run.id} finalizada em ${String(run.dur).replace('.',',')} s.`,run.status==='ok'?'ok':run.status==='warn'?'wr':'er',100);
   UI.integ.running=false;save();render();
   toast(run.status==='ok'?'Sincronização concluída.':run.status==='warn'?'Sincronização concluída com ressalvas. Veja o registro.':'A sincronização falhou. O suporte foi notificado.',run.status==='ok'?'ok':run.status==='warn'?'wr':'er',5200);
-  if(novos.length)beep('crit')}
+  if(novos.length)beep('chime')}
 
 /* ---------- configurações ---------- */
 function sw(path,label,val,dis){return`<label class="switch"><input type="checkbox" data-cfg="${path}" ${val?'checked':''} ${dis?'disabled':''}><span>${label}</span></label>`}
