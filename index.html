@@ -314,10 +314,12 @@ button.hbar{width:100%;border:0;background:none;font:inherit;color:inherit;text-
 .alarm-bar b{font-size:16px}.alarm-bar .sp{flex:1}
 .alarm-bar .btn{background:#fff;color:#7A1008;border-color:#7A1008;font-weight:700}
 .alarm-bar svg.i{width:22px;height:22px}
-body.alarm-on{padding-top:58px}body.alarm-on .side{top:58px;height:calc(100vh - 58px)}
+body.alarm-on{padding-top:var(--alarm-h,58px)}body.alarm-on .side{top:var(--alarm-h,58px);height:calc(100vh - var(--alarm-h,58px))}
+body.alarm-on .scrim{top:var(--alarm-h,58px)}
 .tv-banner.cont{top:140px;padding:5px 84px;font-size:22px;gap:14px;animation:alarmblink 1.4s steps(1) infinite}
 .tv-banner.cont small{display:inline;font-size:20px;font-weight:500;margin-left:14px}.tv-banner.cont svg.i{width:26px;height:26px}
 @media (prefers-reduced-motion:reduce){.alarm-bar,.tv-banner.cont{animation:none}}
+body.alarm-on .modal{max-height:calc(94vh - var(--alarm-h,58px))}
 </style></head><body>
 <div id="app"></div><div id="tv" hidden></div><div id="modal-root"></div><div id="toasts" aria-live="polite"></div><div id="tip" role="tooltip"></div><div id="alarm"></div>
 <script src="pigd-config.js"></script><script>
@@ -697,7 +699,7 @@ function msSaveLocal(){try{localStorage.setItem(KEY+'.cfg',JSON.stringify({setti
 /* ---------- alarme contínuo: pisca e toca enquanto houver alerta crítico sem ciência ---------- */
 const AL_DEF={on:true,tv:true,everySec:30};
 const A=()=>S.settings.alarm||(S.settings.alarm=Object.assign({},AL_DEF));
-const AL={last:0,snooze:0,sig:''};
+const AL={last:0,snooze:0,sig:'',h:0};
 /* críticos (atrasada e urgente) abertos e ainda sem ciência, só dos que esta pessoa pode ver */
 function alarmOpen(){if(!S.session)return[];
   return computeAlerts(vis()).filter(a=>ALERT_T[a.type].sev==='crit'&&!(S.alerts[a.key]&&S.alerts[a.key].ack))}
@@ -713,6 +715,7 @@ function alarmTick(){
       :muted?`<span class="alarm-mute">Som silenciado até ${new Date(AL.snooze).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})}</span><button class="btn btn-sm" data-act="alarm-snooze" aria-pressed="true">${ic('vol')}Reativar o som</button>`
       :`<button class="btn btn-sm" data-act="alarm-snooze" aria-pressed="false">Silenciar o som por 10 min</button>`;
     host.innerHTML=`<div class="alarm-bar" role="alert">${ic('alert')}<b>${n} ${plural(n,'alerta crítico aguardando ciência','alertas críticos aguardando ciência')}</b><span>${parts.join(' · ')}</span><span class="sp"></span>${snd}<button class="btn btn-sm" data-act="alarm-go">Ver e dar ciência</button></div>`}
+  const h=host.offsetHeight;if(h&&h!==AL.h){AL.h=h;document.body.style.setProperty('--alarm-h',h+'px')}
   if(audioOn&&!muted&&Date.now()-AL.last>=A().everySec*1000){if(beep('chime'))AL.last=Date.now()}}
 /* telão: faixa piscando e som repetido enquanto houver demanda institucional atrasada ou urgente */
 function tvAlarm(){
