@@ -375,6 +375,8 @@ button.al-pill:hover{filter:brightness(1.12);outline:2px solid #fff;outline-offs
 .msel-top{padding:2px 2px 6px;border-bottom:1px solid #E6E9ED;margin-bottom:4px}
 .msel-it{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13.5px}
 .msel-it:hover{background:#EEF0F6}
+
+.msel[open]{z-index:40}
 </style></head><body>
 <div id="app"></div><div id="tv" hidden></div><div id="modal-root"></div><div id="toasts" aria-live="polite"></div><div id="tip" role="tooltip"></div><div id="alarm"></div>
 <script src="pigd-config.js"></script><script>
@@ -924,8 +926,9 @@ function dtMatch(f){if(!dtActive(f))return null;const k=f.dtCampo,m=f.dtModo,a=f
 function dtLabel(f){const c=DT_CAMPOS.find(x=>x[0]===f.dtCampo)[1];const m=f.dtModo;
   if(m==='dia')return`${c}: ${fmtD(f.dtA)}`;if(m==='mes'){const[y,mo]=f.dtA.split('-');return`${c}: ${['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][+mo-1]} de ${y}`}
   if(m==='ano')return`${c}: ano de ${f.dtA}`;return`${c}: ${f.dtA?'de '+fmtD(f.dtA):'até'}${f.dtA&&f.dtB?' ':' '}${f.dtB?(f.dtA?'a ':'')+fmtD(f.dtB):''}`}
-function respSummary(sel){return sel.length===0?'Responsáveis':sel.length===1?sel[0]:sel.length+' responsáveis'}
-function respMulti(resps,sel){return`<div class="fld"><span class="sr">Responsáveis</span><details class="msel" id="msel-resp"><summary aria-label="Responsáveis"><span id="msel-lab">${esc(respSummary(sel))}</span></summary><div class="msel-pop"><div class="msel-top"><button type="button" class="btn btn-sm" data-act="resp-clear">Limpar seleção</button></div>${resps.map(r=>`<label class="msel-it"><input type="checkbox" data-resp="${esc(r)}" ${sel.includes(r)?'checked':''}> ${esc(r)}</label>`).join('')}</div></details></div>`}
+const MS_LAB={setor:'Setor',resp:'Responsáveis',status:'Status',prio:'Prioridade',cls:'Situação',div:'Divulgação'};
+function msSummary(k,opts,sel){if(!sel.length)return MS_LAB[k];if(sel.length===1){const o=opts.find(x=>(Array.isArray(x)?x[0]:x)===sel[0]);return o?(Array.isArray(o)?o[1]:o):sel[0]}return sel.length+' selecionados'}
+function msMulti(k,opts,sel){return`<div class="fld"><span class="sr">${MS_LAB[k]}</span><details class="msel" data-msel="${k}"><summary aria-label="${MS_LAB[k]}"><span class="msel-lab">${esc(msSummary(k,opts,sel))}</span></summary><div class="msel-pop"><div class="msel-top"><button type="button" class="btn btn-sm" data-act="ms-clear" data-k="${k}">Limpar seleção</button></div>${opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return`<label class="msel-it"><input type="checkbox" data-ms="${k}" value="${esc(v)}" ${sel.includes(v)?'checked':''}> ${esc(l)}</label>`}).join('')}</div></details></div>`}
 function dateRow(f){const o=(arr,v)=>arr.map(([a,l])=>`<option value="${a}" ${v===a?'selected':''}>${l}</option>`).join('');
   const inp=(k,type,extra='')=>`<input type="${type}" data-f="${k}" value="${esc(f[k]||'')}" ${extra}>`;
   const m=f.dtModo;
@@ -937,25 +940,26 @@ function dateRow(f){const o=(arr,v)=>arr.map(([a,l])=>`<option value="${a}" ${v=
   ${m==='ano'?`<label class="fld"><span class="sr">Ano</span>${inp('dtA','number','min="2000" max="2100" step="1" placeholder="Ex.: 2026"')}</label>`:''}
   ${m==='per'?`<label class="fld f2-p"><span>De</span>${inp('dtA','date')}</label><label class="fld f2-p"><span>até</span>${inp('dtB','date')}</label>`:''}
   ${dtActive(f)?`<button class="btn btn-sm" data-act="clear-dt">${ic('x')}Limpar data</button>`:''}</div>`}
-function filtered(){const f=UI.f;const q=f.q.trim().toLowerCase();const aids=f.alerta?alertIds(f.alerta):null;const rs=[].concat(f.resp||[]);const dtOk=dtMatch(f);
+function filtered(){const f=UI.f;const q=f.q.trim().toLowerCase();const aids=f.alerta?alertIds(f.alerta):null;const rs=[].concat(f.resp||[]);const L={};['setor','status','prio','cls','div'].forEach(k=>L[k]=[].concat(f[k]||[]));const dtOk=dtMatch(f);
   let l=(f.rep?repList():vis()).filter(d=>{const c=classify(d);
     if(f.rep){const P=iso=>iso&&(!UI.rep.from||iso>=UI.rep.from)&&(!UI.rep.to||iso<=UI.rep.to);
       if(f.rep==='rec'&&!P(d.entrada))return false;if(f.rep==='conc'&&!(d.status==='Concluída'&&P(d.conclusao)))return false;if(f.rep==='backlog'&&!isOpen(d))return false;if(f.rep==='atr'&&!(isOpen(d)&&c==='atrasada'))return false}
     if(aids&&!aids.has(d.id))return false;
     if(dtOk&&!dtOk(d))return false;
     if(q&&!(d.id+' '+d.titulo).toLowerCase().includes(q))return false;
-    if(f.setor&&d.setor!==f.setor)return false;if(rs.length&&!rs.includes(d.resp))return false;if(f.status&&d.status!==f.status)return false;if(f.prio&&d.prio!==f.prio)return false;
-    if(f.cls==='aberta'){if(!isOpen(d))return false}else if(f.cls==='prox'){if(!['critica','atencao'].includes(c))return false}else if(f.cls&&c!==f.cls)return false;
-    if(f.div==='none'){if(DIVS.includes(d.div))return false}else if(f.div&&d.div!==f.div)return false;
+    if(L.setor.length&&!L.setor.includes(d.setor))return false;if(rs.length&&!rs.includes(d.resp))return false;if(L.status.length&&!L.status.includes(d.status))return false;if(L.prio.length&&!L.prio.includes(d.prio))return false;
+    if(L.cls.length&&!L.cls.some(k=>k==='aberta'?isOpen(d):k==='prox'?['critica','atencao'].includes(c):c===k))return false;
+    if(L.div.length&&!L.div.some(k=>k==='none'?!DIVS.includes(d.div):d.div===k))return false;
     if(f.dia&&!(isOpen(d)&&d.prazo===f.dia))return false;return true});
   const{k,dir}=UI.sort;return l.sort((a,b)=>{const x=sortKey(a,k),y=sortKey(b,k);return(x<y?-1:x>y?1:a.id<b.id?-1:1)*dir})}
 function vDemandas(){
   const resps=[...new Set(vis().map(d=>d.resp))].sort();const f=UI.f;
+  const ms=(k,opts)=>msMulti(k,opts,[].concat(f[k]||[]));
   const sel=(k,lab,opts)=>`<label class="fld"><span class="sr">${lab}</span><select data-f="${k}" aria-label="${lab}"><option value="">${lab}</option>${opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return`<option value="${esc(v)}" ${f[k]===v?'selected':''}>${esc(l)}</option>`}).join('')}</select></label>`;
   return`<div class="pagehead"><div><h1>Demandas</h1><p>Consulte, filtre e atualize. Toda alteração relevante vai para o histórico.</p></div><span class="sp"></span>${can('create')?`<button class="btn btn-primary" data-act="new">${ic('plus')}Nova demanda</button>`:''}</div>
   <div class="filters"><label class="fld"><span class="sr">Buscar por ID ou título</span><input type="search" data-f="q" value="${esc(f.q)}" placeholder="Buscar por ID ou título"></label>
-  ${sel('setor','Setor',SETORES)}${respMulti(resps,[].concat(f.resp||[]))}${sel('status','Status',STATUS)}${sel('prio','Prioridade',[...PRIOS].reverse())}
-  ${sel('cls','Situação',[['aberta','Em aberto (backlog)'],['prox','Próximas (1 a 7 dias)'],...Object.entries(CLS).map(([k,v])=>[k,v.l])])}${sel('div','Divulgação',[['INSTITUCIONAL','Institucional'],['SETORIAL','Setorial'],['RESTRITA','Restrita'],['none','Não classificada']])}
+  ${ms('setor',SETORES)}${ms('resp',resps)}${ms('status',STATUS)}${ms('prio',[...PRIOS].reverse())}
+  ${ms('cls',[['aberta','Em aberto (backlog)'],['prox','Próximas (1 a 7 dias)'],...Object.entries(CLS).map(([k,v])=>[k,v.l])])}${ms('div',[['INSTITUCIONAL','Institucional'],['SETORIAL','Setorial'],['RESTRITA','Restrita'],['none','Não classificada']])}
   <button class="btn" data-act="clear-f">Limpar</button></div>
   ${dateRow(f)}
   ${dtActive(f)?`<div class="row" style="margin-bottom:10px"><span class="bd c-monitorar">${esc(dtLabel(f))}</span><button class="btn btn-sm" data-act="clear-dt">${ic('x')}Remover</button></div>`:''}
@@ -1315,7 +1319,7 @@ const ACT={
  export:el=>doExport(el.dataset.fmt),
  'rep-go':el=>{Object.assign(UI.f,{q:'',setor:'',resp:'',status:'',prio:'',cls:'',div:'',dia:'',rep:el.dataset.k});UI.sort={k:'prazo',dir:1};go('demandas')},
  'clear-dt':()=>{UI.f.dtA='';UI.f.dtB='';UI.page=1;render()},
- 'resp-clear':()=>{UI.f.resp=[];UI.page=1;render();const d=$('#msel-resp');if(d)d.open=true},
+ 'ms-clear':el=>{const k=el.dataset.k;UI.f[k]=[];UI.page=1;render();const d=document.querySelector(`.msel[data-msel=${k}]`);if(d)d.open=true},
  'clear-rep':()=>{UI.f.rep='';render()},
  'clear-alerta':()=>{UI.f.alerta='';render()},
  'alarm-demandas':el=>{Object.assign(UI.f,{q:'',setor:'',resp:'',status:'',prio:'',cls:'',div:'',dia:'',rep:'',alerta:el.dataset.t});UI.sort={k:'prazo',dir:1};UI.page=1;go('demandas')},
@@ -1338,7 +1342,7 @@ const ACT={
  'tv-fs':tvFullscreen,'tv-tab':tvNewTab,
  'tv-close':tvClose};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(el.dataset.scrim&&e.target!==el)return;const f=ACT[el.dataset.act];if(f){f(el,e)}});
-document.addEventListener('click',e=>{const d=$('#msel-resp');if(d&&d.open&&!e.target.closest('#msel-resp'))d.open=false});
+document.addEventListener('click',e=>{document.querySelectorAll('.msel[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
 document.addEventListener('submit',e=>{if(e.target.id==='dform'){e.preventDefault();submitForm(e.target)}});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.f!==undefined){UI.f[t.dataset.f]=t.value;UI.page=1;refreshList()}
@@ -1346,7 +1350,7 @@ document.addEventListener('input',e=>{const t=e.target;
   else if(t.id==='sim-days'){simShow(+t.value||0)}});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.act==='switch-role'){S.session.role=t.value;audit('Acesso','Troca de perfil','Visualização como '+ROLES[t.value].label+' (demonstração).');save();render();toast(`Agora você vê o PIGD como ${ROLES[t.value].label}.`)}
-  else if(t.dataset.resp!==undefined){const sel=[].concat(UI.f.resp||[]);const i=sel.indexOf(t.dataset.resp);if(t.checked&&i<0)sel.push(t.dataset.resp);if(!t.checked&&i>=0)sel.splice(i,1);UI.f.resp=sel;UI.page=1;const l=$('#msel-lab');if(l)l.textContent=respSummary(sel);refreshList()}
+  else if(t.dataset.ms!==undefined){const k=t.dataset.ms;const sel=[].concat(UI.f[k]||[]);const i=sel.indexOf(t.value);if(t.checked&&i<0)sel.push(t.value);if(!t.checked&&i>=0)sel.splice(i,1);UI.f[k]=sel;UI.page=1;const d=t.closest('.msel'),opts=[...d.querySelectorAll('input')].map(x=>[x.value,x.parentNode.textContent.trim()]);d.querySelector('.msel-lab').textContent=msSummary(k,opts,sel);refreshList()}
   else if(t.dataset.f==='dtModo'){UI.f.dtA='';UI.f.dtB='';UI.page=1;render()}
   else if(t.dataset.f==='dtCampo'){UI.page=1;render()}
   else if(t.dataset.af!==undefined){UI.alertF[t.dataset.af]=t.value;render()}
