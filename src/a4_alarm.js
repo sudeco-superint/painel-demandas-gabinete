@@ -45,5 +45,7 @@ function tvAlarm(){
     const bar=$('.tk-prog i');if(bar)bar.style.width=Math.min(100,((t-tv.round.t0)%ms)/ms*100)+'%';return}
   if(t<(tv.nextRound||0))return;
   const L=tvAlarmList();if(!L.length){tv.nextRound=t+5000;return}
-  const off=(tv.altIdx||0)%L.length;const items=L.slice(off).concat(L.slice(0,off)).slice(0,10);tv.altIdx=off+items.length;
+  const late=L.filter(e=>e.types.includes('atrasada')),rest=L.filter(e=>!e.types.includes('atrasada'));
+  const off=rest.length?(tv.altIdx||0)%rest.length:0;const more=rest.slice(off).concat(rest.slice(0,off)).slice(0,Math.max(0,10-late.length));tv.altIdx=off+more.length;
+  const items=late.concat(more); /* todas as atrasadas entram em toda rodada; as demais completam até 10 */
   tv.round={items,i:0,t0:t};tvTakeShow(tv.round,0)}

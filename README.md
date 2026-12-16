@@ -104,9 +104,9 @@ O número da faixa é o mesmo do selo do menu **Alertas**, e depende do perfil (
 
 ## Telão (TV)
 
-Apresentação em tela cheia pensada para a TV da sala, em rodízio de telas (atrasadas, prioridades, vencimentos, indicadores), com a duração de cada tela configurável.
+Apresentação em tela cheia pensada para a TV da sala, em rodízio de telas (atrasadas, prioridades, vencimentos, indicadores), com a duração de cada tela configurável. A tela **Atrasadas** lista todas as demandas em atraso, 3 por vez, avançando sozinha por páginas (cada página dura o tempo configurado para a tela).
 
-- **Alerta em tela cheia:** quando há alertas, a apresentação para e cada demanda em alerta ocupa a tela inteira, uma por vez, em azul Sudeco, com o selo do tipo, título, setor, prazo, prioridade e código. Toca o "ding-dong" a cada cartão. Depois de uma rodada (até 10 demandas), a apresentação volta e a próxima rodada vem após uma pausa. Tempos configuráveis em *Configurações → Alertas e som → Alarme contínuo* (padrão: 8 s por cartão e 45 s de pausa).
+- **Alerta em tela cheia:** quando há alertas, a apresentação para e cada demanda em alerta ocupa a tela inteira, uma por vez, em azul Sudeco, com o selo do tipo, título, setor, prazo, prioridade e código. Toca o "ding-dong" a cada cartão. Toda rodada inclui **todas as demandas atrasadas** (as demais alertas completam até 10 cartões, em rodízio). Depois da rodada, a apresentação volta e a próxima rodada vem após uma pausa. Tempos configuráveis em *Configurações → Alertas e som → Alarme contínuo* (padrão: 8 s por cartão e 45 s de pausa).
 - **Privacidade:** o telão só mostra demandas de divulgação **Institucional**. O responsável só aparece se a opção correspondente estiver ligada. A descrição e as observações nunca aparecem.
 
 ## Filtros da lista de demandas

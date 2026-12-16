@@ -802,7 +802,9 @@ function tvAlarm(){
     const bar=$('.tk-prog i');if(bar)bar.style.width=Math.min(100,((t-tv.round.t0)%ms)/ms*100)+'%';return}
   if(t<(tv.nextRound||0))return;
   const L=tvAlarmList();if(!L.length){tv.nextRound=t+5000;return}
-  const off=(tv.altIdx||0)%L.length;const items=L.slice(off).concat(L.slice(0,off)).slice(0,10);tv.altIdx=off+items.length;
+  const late=L.filter(e=>e.types.includes('atrasada')),rest=L.filter(e=>!e.types.includes('atrasada'));
+  const off=rest.length?(tv.altIdx||0)%rest.length:0;const more=rest.slice(off).concat(rest.slice(0,off)).slice(0,Math.max(0,10-late.length));tv.altIdx=off+more.length;
+  const items=late.concat(more); /* todas as atrasadas entram em toda rodada; as demais completam até 10 */
   tv.round={items,i:0,t0:t};tvTakeShow(tv.round,0)}
 /* =====================================================================
    Visões do painel administrativo
@@ -1233,7 +1235,11 @@ const TV_KEYS=['atrasadas','prioridades','vencimentos','indicadores'];
 const TV_NAMES=['Atrasadas','Prioridades','Vencimentos','Indicadores'];
 const tv={open:false,i:0,t0:0,paused:false,fast:false,alertUntil:0,altIdx:0,recon:false,timer:null,fs:false};
 const tvList=()=>S.demands.filter(d=>d.div==='INSTITUCIONAL');
-const tvDur=i=>(tv.fast?4:S.settings.dur[TV_KEYS[i]])*1000;
+const tvLate=()=>tvList().filter(d=>isOpen(d)&&classify(d)==='atrasada').sort((a,b)=>daysTo(a)-daysTo(b));
+const tvLatePages=()=>Math.max(1,Math.ceil(tvLate().length/3));
+const tvLateRows=(late,pg)=>{const n=Math.max(1,Math.ceil(late.length/3));return late.slice(pg*3,pg*3+3).map(d=>tvRow(d,tvTag('atrasada',tvDias(d)))).join('')+(n>1?`<div style="font-size:28px;color:#8CA3BA;margin-top:10px">Mostrando ${pg*3+1}–${Math.min(late.length,pg*3+3)} de ${late.length} em atraso · tela ${pg+1}/${n}</div>`:'')};
+const tvDur1=i=>(tv.fast?4:S.settings.dur[TV_KEYS[i]])*1000;
+const tvDur=i=>tvDur1(i)*(i===0?tvLatePages():1);
 function tvRow(d,tag,extra=''){const c=classify(d);const resp=S.settings.showResp?` · ${esc(d.resp)}`:'';
   return`<div class="tv-row l-${c}"><div><div class="t">${esc(d.titulo)}</div><div class="s">${esc(d.setor)}${resp}${extra}</div></div>${tag}</div>`}
 const tvTag=(c,txt)=>`<span class="tv-tag c-${c}">${ic(CLS[c].i)}${txt}</span>`;
@@ -1242,7 +1248,7 @@ const tvMore=(n,m)=>n>m?`<div style="font-size:28px;color:#8CA3BA;margin-top:10p
 function tvScreen(i){
   const t=today(),L=tvList(),open=L.filter(isOpen);
   if(i===0){const late=open.filter(d=>classify(d)==='atrasada').sort((a,b)=>daysTo(a)-daysTo(b));
-    return`<h1 class="tv-title">Atrasadas</h1><p class="tv-sub">Demandas institucionais com prazo vencido</p>${late.length?`<div style="display:grid;grid-template-columns:520px 1fr;gap:56px;align-items:start"><div><div class="tv-big" style="color:#FF8A7A">${late.length}</div><div style="font-size:36px;color:#8CA3BA;margin-top:22px">${plural(late.length,'demanda em atraso','demandas em atraso')}<br>de ${open.length} em acompanhamento</div></div><div>${late.slice(0,3).map(d=>tvRow(d,tvTag('atrasada',tvDias(d)))).join('')}${tvMore(late.length,3)}</div></div>`:`<div class="tv-empty">${ic('checkc')}Nenhuma demanda em atraso</div>`}`}
+    return`<h1 class="tv-title">Atrasadas</h1><p class="tv-sub">Demandas institucionais com prazo vencido</p>${late.length?`<div style="display:grid;grid-template-columns:520px 1fr;gap:56px;align-items:start"><div><div class="tv-big" style="color:#FF8A7A">${late.length}</div><div style="font-size:36px;color:#8CA3BA;margin-top:22px">${plural(late.length,'demanda em atraso','demandas em atraso')}<br>de ${open.length} em acompanhamento</div></div><div id="tv-late">${tvLateRows(late,0)}</div></div>`:`<div class="tv-empty">${ic('checkc')}Nenhuma demanda em atraso</div>`}`}
   if(i===1){const col=(p,col)=>{const l=open.filter(d=>d.prio===p).sort((a,b)=>(daysTo(a)??999)-(daysTo(b)??999));return`<div class="tv-col"><h3>${ic(p==='Urgente'?'chevsu':'chevu')}${p} <span style="color:#8CA3BA;font-size:44px">${l.length}</span></h3>${l.slice(0,3).map(d=>{const c=classify(d);return tvRow(d,tvTag(c,d.prazo?tvDias(d,1):'Sem prazo'))}).join('')||'<div class="tv-empty" style="font-size:44px;padding:20px 0">Nenhuma em aberto</div>'}${tvMore(l.length,3)}</div>`};
     return`<h1 class="tv-title">Prioridades</h1><p class="tv-sub">Demandas urgentes e de prioridade alta em aberto</p><div class="tv-cols">${col('Urgente')}${col('Alta')}</div>`}
   if(i===2){const hoje=open.filter(d=>classify(d)==='hoje'),prox=open.filter(d=>d.prazo&&diff(d.prazo,t)>=1&&diff(d.prazo,t)<=7).sort((a,b)=>a.prazo<b.prazo?-1:1);
@@ -1284,7 +1290,8 @@ function tvTick(){
   const tm=$('.tv-time');if(tm&&tm.textContent!==sp.time)tm.textContent=sp.time;
   if(A().on&&A().tv){tvAlarm();if(tv.round)tv.t0+=200}else if(tv.alertUntil){if(Date.now()>tv.alertUntil){tv.alertUntil=0;tvBanner()}else{tv.t0+=200}}
   if(tv.paused){tv.t0+=200;return}
-  const dur=tvDur(tv.i),el=now-tv.t0;const bar=$$('.tv-prog div')[tv.i];if(bar){const i=$('i',bar);if(i)i.style.width=Math.min(100,el/dur*100)+'%'}
+  const dur=tvDur(tv.i),el=now-tv.t0;
+  if(tv.i===0){const late=tvLate(),n=Math.ceil(late.length/3);if(n>1){const pg=Math.min(n-1,Math.floor(el/tvDur1(0))),box=$('#tv-late');if(box&&box.dataset.pg!==String(pg)){box.dataset.pg=String(pg);box.innerHTML=tvLateRows(late,pg)}}}const bar=$$('.tv-prog div')[tv.i];if(bar){const i=$('i',bar);if(i)i.style.width=Math.min(100,el/dur*100)+'%'}
   if(el>=dur)tvGo(tv.i+1)}
 let tvIdleT=null;
 function tvIdle(){const el=$('#tv');if(!el)return;el.classList.remove('idle');clearTimeout(tvIdleT);tvIdleT=setTimeout(()=>el.classList.add('idle'),3200)}
